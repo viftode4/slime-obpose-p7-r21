@@ -1,0 +1,30 @@
+name: p7r21
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - name: search
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -o pipefail
+          chmod +x kissat
+          mkdir -p out
+          for c in 0 1 2 3; do
+            s=$((SHARD*4+c))
+            ( timeout 19000 ./kissat -q --seed=$s r21f1.cnf > out/s$s.out 2> out/s$s.err; echo "seed=$s exit=$?" >> out/summary.txt ) &
+          done
+          wait
+          cat out/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.shard }}
+          path: out/
